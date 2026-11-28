@@ -97,7 +97,7 @@ router.get('/:id', async (req, res) => {
 
 
 
-// GET /api/users/me
+// GET /api/auth/users/me
 router.get("/users/me", isAuth, async (req, res) => {
     try {
         const user = await authService.getById(req.user._id);
