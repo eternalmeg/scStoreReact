@@ -44,7 +44,7 @@ exports.getById = async (id) => {
 
 
 exports.getInfo = async (userId) => {
-    return User.findById(userId);
+    return User.findById(userId).select("-password");
 
 };
 
