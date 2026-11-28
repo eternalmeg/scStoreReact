@@ -2,6 +2,7 @@ const router = require("express").Router();
 const { isAuth } = require("../middlewares/authMiddleware");
 const Review = require("../models/Review");
 const Device = require("../models/Device");
+const { recalculateAverageRating } = require("../services/reviewService");
 
 
 router.post("/", isAuth, async (req, res) => {
@@ -20,14 +21,7 @@ router.post("/", isAuth, async (req, res) => {
         );
 
 
-        const allReviews = await Review.find({ device: req.body.productId });
-        const avg =
-            allReviews.reduce((sum, r) => sum + r.rating, 0) / allReviews.length;
-
-        await Device.findByIdAndUpdate(
-            req.body.productId,
-            { averageRating: avg.toFixed(1) }
-        );
+        await recalculateAverageRating(review.device);
 
         res.status(201).json(review);
 
@@ -82,6 +76,8 @@ router.put("/:id", isAuth, async (req, res) => {
 
         if (!review) return res.status(404).json({ message: "Review not found" });
 
+        await recalculateAverageRating(review.device);
+
         res.json(review);
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -103,6 +99,8 @@ router.delete("/:id", isAuth, async (req, res) => {
         await Device.findByIdAndUpdate(review.device, {
             $pull: { reviewList: review._id }
         });
+
+        await recalculateAverageRating(review.device);
 
         res.json({ message: "Review deleted" });
     } catch (err) {
