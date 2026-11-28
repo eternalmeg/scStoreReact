@@ -4,7 +4,15 @@ const SECRET = 'hklhkjhjhjhhkh445hhhkhj';
 
 exports.authMiddleWare = async (req, res, next) => {
 
-    const token = req.cookies['auth'];
+    const authorization = req.get('Authorization');
+    const usesBearer = /^Bearer\b/i.test(authorization || '');
+    const bearerMatch = usesBearer && authorization.match(/^Bearer\s+(\S+)\s*$/i);
+
+    if (usesBearer && !bearerMatch) {
+        return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const token = usesBearer ? bearerMatch[1] : req.cookies?.auth;
 
     if (!token) {
        // console.log('no token')
@@ -25,13 +33,15 @@ exports.authMiddleWare = async (req, res, next) => {
         next();
 
     } catch (err) {
-        res.clearCookie('auth');
+        if (!usesBearer) {
+            res.clearCookie('auth');
+        }
         return res.status(401).json({ message: "Unauthorized" });
     }
 };
 exports.isAuth = (req, res, next) => {
     if (!req.user) {
-        console.log('User is not authenticated');
+        return res.status(401).json({ message: "Unauthorized" });
     }
     next();
 
