@@ -21,7 +21,11 @@ const reviewSchema = new mongoose.Schema({
         type: String,
         required: true,
         minLength: 3
-    }
+    },
+    imageUrl: {
+        type: String,
+        trim: true
+    },
 }, { timestamps: true });
 
 const Review = mongoose.model('Review', reviewSchema);
