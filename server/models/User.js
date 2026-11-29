@@ -29,6 +29,10 @@ const userSchema = new mongoose.Schema({
         minLength: 8,
         unique: true
     },
+    avatarUrl: {
+        type: String,
+        trim: true
+    },
 
     phone: {
         type: String,
