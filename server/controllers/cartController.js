@@ -2,7 +2,7 @@ const router = require("express").Router();
 const { isAuth } = require("../middlewares/authMiddleware");
 const User = require("../models/User");
 const Device = require("../models/Device");
-const Order = require("../models/Order");
+const checkoutService = require("../services/checkoutService");
 
 
 
@@ -121,45 +121,14 @@ router.delete("/remove/:id", isAuth, async (req, res) => {
 
 
 router.post("/checkout", isAuth, async (req, res) => {
-    const user = await User.findById(req.user._id).populate("cart.device");
-
-    if (!user.cart.length) {
-        return res.status(400).json({ message: "Cart is empty" });
+    try {
+        const order = await checkoutService.checkout(req.user._id, req.body);
+        res.json(order);
+    } catch (error) {
+        const status = error.status || 500;
+        const message = error.status ? error.message : "Could not place your order. Please try again.";
+        res.status(status).json({ message });
     }
-
-    // Проверка за наличност
-    for (const item of user.cart) {
-        const device = await Device.findById(item.device._id);
-
-        if (device.quantity < item.quantity) {
-            return res.status(400).json({
-                message: `Not enough stock for ${device.brand} ${device.model}`
-            });
-        }
-
-        // Update quantity без save() на user
-        await Device.findByIdAndUpdate(device._id, {
-            $inc: { quantity: -item.quantity }
-        });
-    }
-
-    // Създаване на поръчката
-    const order = await Order.create({
-        user: user._id,
-        items: user.cart.map(i => ({
-            device: i.device._id,
-            quantity: i.quantity
-        })),
-        totalPrice: user.cart.reduce(
-            (sum, i) => sum + i.quantity * i.device.price,
-            0
-        )
-    });
-
-    // Изчистваме количката без save()
-    await User.findByIdAndUpdate(user._id, { $set: { cart: [] } });
-
-    res.json(order);
 });
 
 
