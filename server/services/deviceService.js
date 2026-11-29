@@ -15,7 +15,7 @@ exports.getById = (id) => {
             path: "reviewList",
             populate: {
                 path: "user",
-                select: "firstName lastName"
+                select: "firstName lastName avatarUrl"
             }
         });
 };
