@@ -48,6 +48,30 @@ router.get("/search", async (req, res) => {
 });
 
 
+router.get("/catalog", async (req, res) => {
+    const { page = "1", search = "", category = "", sort = "default" } = req.query;
+    if (typeof page !== "string" || typeof search !== "string" ||
+        typeof category !== "string" || typeof sort !== "string") {
+        return res.status(400).json({ message: "Invalid catalog parameters." });
+    }
+    const pageNumber = Number(page);
+    if (!/^[1-9]\d*$/.test(page) || !Number.isSafeInteger(pageNumber * 20)) {
+        return res.status(400).json({ message: "Page must be a positive whole number." });
+    }
+    if (category && !Device.schema.path("category").enumValues.includes(category)) {
+        return res.status(400).json({ message: "Invalid product category." });
+    }
+    if (!["default", "priceAscending", "priceDescending"].includes(sort)) {
+        return res.status(400).json({ message: "Invalid product sort order." });
+    }
+    try {
+        const result = await deviceService.getCatalog({ page: pageNumber, search: search.trim(), category, sort });
+        res.json(result);
+    } catch (err) {
+        res.status(500).json({ message: "Could not load products. Please try again." });
+    }
+});
+
 router.get("/:id", async (req, res) => {
     try {
         const device = await deviceService.getById(req.params.id);
