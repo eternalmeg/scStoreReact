@@ -8,6 +8,7 @@ import {
     updateUser
 } from "../../../services/userService";
 import { useError } from "../../../context/ErrorContext.jsx";
+import { isValidEmail } from "../../../utils/emailValidation.js";
 
 export default function UserForm() {
     const { id } = useParams();
@@ -63,12 +64,20 @@ export default function UserForm() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        const payload = { ...formData };
+        if (!isEdit) {
+            payload.email = payload.email.trim();
+            if (!isValidEmail(payload.email)) {
+                return toast.error("Enter a valid email address.");
+            }
+        }
+
         try {
             if (isEdit) {
-                await updateUser(id, formData);
+                await updateUser(id, payload);
                 toast.success("User updated successfully!");
             } else {
-                await createUser(formData);
+                await createUser(payload);
                 toast.success("User created successfully!");
             }
 
@@ -141,7 +150,8 @@ export default function UserForm() {
 
                             <div className="col-6">
                                 <input
-                                    type="email"
+                                    type="text"
+                                    inputMode="email"
                                     name="email"
                                     placeholder="Email Address"
                                     value={formData.email}
