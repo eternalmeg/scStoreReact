@@ -4,7 +4,11 @@ const jwt = require('../lib/jwt');
 const Device = require("../models/Device");
 const SECRET = 'hklhkjhjhjhhkh445hhhkhj';
 
+const { readEmail } = require('../utils/emailValidation');
+const { prepareEmailUpdate } = require('./userService');
+
 exports.register = async (userData) => {
+    userData.email = readEmail(userData.email);
     const userExistCheck = await User.findOne({ email: userData.email });
     if (userExistCheck) {
         throw new Error('This email address is already used.');
@@ -49,9 +53,10 @@ exports.getInfo = async (userId) => {
 };
 
 exports.edit = async (userId, userData) => {
+    const update = await prepareEmailUpdate(userId, userData);
     const user = await User.findByIdAndUpdate(
         userId,
-        userData,
+        update,
         { runValidators: true, new: true }
     );
 
