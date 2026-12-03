@@ -6,6 +6,7 @@ import { Form } from "react-bootstrap";
 import { useError } from "../../../context/ErrorContext.jsx";
 import UserContext from "../../../context/UserContext.jsx";
 import { useContext } from "react";
+import { isValidEmail } from "../../../utils/emailValidation.js";
 
 
 export default function UserEdit() {
@@ -31,18 +32,20 @@ export default function UserEdit() {
     const editingAdmin = formData.role === "admin";
 
     const [loading, setLoading] = useState(true);
+    const [originalEmail, setOriginalEmail] = useState("");
 
 
     useEffect(() => {
         getUserById(id)
             .then(data => {
+                setOriginalEmail(data.email);
                 setFormData({
                     firstName: data.firstName,
                     lastName: data.lastName,
                     email: data.email,
                     phone: data.phone || "",
                     role: data.role || "user",
-                    password: "" // do not pre-fill
+                    password: ""
                 });
             })
             .catch(err => {
@@ -62,12 +65,21 @@ export default function UserEdit() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const payload = { ...formData };
+        const email = payload.email.trim();
+        if (email === originalEmail.trim()) {
+            delete payload.email;
+        } else {
+            if (!isValidEmail(email)) {
+                return toast.error("Enter a valid email address.");
+            }
+            payload.email = email;
+        }
         if (isEditingSelf && editingAdmin) {
             delete payload.password;
             payload.role = "admin";
         }
 
-        const payload = { ...formData };
         if (!payload.password) delete payload.password;
 
         try {
@@ -133,7 +145,8 @@ export default function UserEdit() {
 
                             <div className="col-6">
                                 <input
-                                    type="email"
+                                    type="text"
+                                    inputMode="email"
                                     name="email"
                                     placeholder="Email Address"
                                     value={formData.email}
