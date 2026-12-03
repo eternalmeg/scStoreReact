@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { register } from "../../services/authService";
 import { useUser } from "../../context/useUser";
 import { useError } from "../../context/ErrorContext.jsx";
+import { isValidEmail } from "../../utils/emailValidation.js";
 
 const Register = () => {
     const navigate = useNavigate();
@@ -38,8 +39,13 @@ const Register = () => {
             return toast.error("Passwords do not match");
         }
 
+        const email = formData.email.trim();
+        if (!isValidEmail(email)) {
+            return toast.error("Enter a valid email address.");
+        }
+
         try {
-            const result = await register(formData);
+            const result = await register({ ...formData, email });
 
             saveUser(result);
             toast.success("Registered successfully!");
@@ -93,7 +99,8 @@ const Register = () => {
                             />
 
                             <input
-                                type="email"
+                                type="text"
+                                inputMode="email"
                                 name="email"
                                 placeholder="Email Address"
                                 value={formData.email}
