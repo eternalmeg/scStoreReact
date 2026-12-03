@@ -6,6 +6,8 @@ const User = require('../models/User');
 const Order = require('../models/Order');
 const Review = require('../models/Review');
 const bcrypt = require('bcrypt');
+const { readEmail } = require('../utils/emailValidation');
+const { prepareEmailUpdate } = require('../services/userService');
 
 // --- DEVICE ROUTES --- //
 
@@ -64,14 +66,15 @@ router.delete('/devices/:id', isAdmin, async (req, res) => {
 // CREATE USER
 router.post("/users", isAdmin, async (req, res) => {
     try {
-        const { firstName, lastName, email, password, role, phone } = req.body;
+        const { firstName, lastName, password, role, phone } = req.body;
+        const email = readEmail(req.body.email);
 
         const existing = await User.findOne({ email });
         if (existing) {
             return res.status(400).json({ message: "Email already exists" });
         }
 
-       // const hashedPass = await bcrypt.hash(password, 10);
+        //const hashedPass = await bcrypt.hash(password, 10);
 
         const user = await User.create({
             firstName,
@@ -109,8 +112,13 @@ router.get('/users/:id', isAdmin, async (req, res) => {
 
 // EDIT user
 router.put('/users/:id', isAdmin, async (req, res) => {
-    const updated = await User.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json(updated);
+    try {
+        const update = await prepareEmailUpdate(req.params.id, req.body);
+        const updated = await User.findByIdAndUpdate(req.params.id, update, { new: true });
+        res.json(updated);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
 });
 
 // DELETE user
@@ -119,7 +127,6 @@ router.delete('/users/:id', isAdmin, async (req, res) => {
         const userId = req.params.id;
         const currentAdminId = req.user._id.toString();
 
-        //  Prevent deleting yourself
         if (userId === currentAdminId) {
             return res.status(400).json({ message: "Admin cannot delete themselves." });
         }
