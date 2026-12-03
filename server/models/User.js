@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
+const { isValidEmail } = require('../utils/emailValidation');
 
 const noSpaceValidator = {
     validator: function (value) {
@@ -26,7 +27,15 @@ const userSchema = new mongoose.Schema({
     email: {
         type: String,
         required: [true, 'Email is required'],
-        minLength: 8,
+        validate: {
+            validator: function (value) {
+                if (this instanceof mongoose.Document && !this.isNew && !this.isModified('email')) {
+                    return true;
+                }
+                return isValidEmail(value);
+            },
+            message: 'Enter a valid email address.'
+        },
         unique: true
     },
     avatarUrl: {
